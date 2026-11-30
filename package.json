@@ -1,0 +1,13 @@
+{
+  "name": "sistema-empresa-backend",
+  "version": "4.5.0",
+  "description": "API REST e Regras de Negócio - Sistema da Empresa",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "sql.js": "^1.10.3"
+  }
+}
