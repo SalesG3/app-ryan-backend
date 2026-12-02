@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const logger = require('./services/logger.service');
 const { errorMiddleware } = require('./middlewares/error.middleware');
 
 const healthRoutes = require('./routes/health.routes');
@@ -24,12 +25,30 @@ const SERVE_FRONTEND = process.env.SERVE_FRONTEND === 'true';
 
 function createApp() {
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '20mb' }));
 
   app.use((req, res, next) => {
+    const start = Date.now();
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+    res.on('finish', () => {
+      if (process.env.NODE_ENV !== 'test') {
+        logger.info({
+          method: req.method,
+          url: req.originalUrl,
+          statusCode: res.statusCode,
+          durationMs: Date.now() - start,
+          user: req.user?.username || 'anonimo'
+        }, 'HTTP Request');
+      }
+    });
+
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
   });
@@ -58,6 +77,10 @@ function createApp() {
     });
     app.use(express.static(frontDir));
   }
+
+  app.use((req, res) => {
+    res.status(404).json({ erro: `Rota não encontrada: ${req.method} ${req.originalUrl}` });
+  });
 
   app.use(errorMiddleware);
 

@@ -1,19 +1,19 @@
-# Sistema da Empresa — Backend (API REST)
+# Sistema da Empresa - Backend API (v5.0.0)
 
-Repositório exclusivo do **Backend / API** do Sistema da Empresa.
+API RESTful modular construída em Node.js, Express e MySQL (Railway).
 
-## Estrutura
-- `index.js`: Servidor Express, rotas REST (`/api/*`), autenticação HMAC e CORS.
-- `src/db.js`: Persistência SQLite (`sql.js`) com inicialização automática a partir de `src/dados_iniciais/empresa.db`.
-- `src/business.js`: Regras de negócio, cálculos de INSS/Folha, modelos de e-mail e geração de SPED.
-- `src/auth.js`: Criptografia de senhas (`scrypt`) e tokens de sessão (`HMAC-SHA256`).
+## Estrutura do Projeto
 
-## Deploy no Railway
-1. Crie um repositório no GitHub e envie os arquivos desta pasta.
-2. No Railway, clique em **New Project → Deploy from GitHub Repo** e selecione este repositório.
-3. Adicione um **Volume** em **Volumes → Add Volume** com **Mount Path**: `/app/dados`
-4. Em **Variables**, configure:
-   - `DATA_DIR` = `/app/dados`
-   - `JWT_SECRET` = *(uma chave secreta longa e aleatória)*
-   - `ALLOWED_ORIGIN` = `https://seu-frontend.up.railway.app` *(ou `*` durante testes)*
-5. Em **Settings → Networking**, clique em **Generate Domain** e copie a URL gerada para configurar no Frontend.
+- `index.js`: Ponto de entrada e inicialização do servidor.
+- `src/app.js`: Configuração do Express, CORS, rotas e middleware global de erros.
+- `src/config/database.js`: Pool de conexões MySQL e suporte a transações (`withTransaction`).
+- `src/database/schema.js`: Criação automática de tabelas, colunas e dados iniciais.
+- `src/middlewares/`: Autenticação stateless (`auth.middleware.js`) e tratamento centralizado de erros (`error.middleware.js`).
+- `src/services/`: Regras de autenticação, auditoria e geração de arquivos SPED (ECD/EFD).
+- `src/routes/`: Endpoints divididos por domínio de negócio.
+
+## Como Rodar Localmente
+
+1. Copie `.env.example` para `.env` e preencha `MYSQL_URL` e `JWT_SECRET`.
+2. Instale as dependências: `npm install`
+3. Inicie o servidor: `node index.js`

@@ -7,7 +7,28 @@ const { AppError, asyncHandler } = require('../middlewares/error.middleware');
 
 const router = express.Router();
 
+// Controle de tentativas de login por IP (máx. 10 a cada 15 min)
+const loginAttempts = new Map();
+const WINDOW_MS = 15 * 60 * 1000;
+const MAX_ATTEMPTS = 10;
+
+function checkLoginRateLimit(ip) {
+  const now = Date.now();
+  const record = loginAttempts.get(ip);
+  if (!record || now > record.resetAt) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return;
+  }
+  if (record.count >= MAX_ATTEMPTS) {
+    throw new AppError('Muitas tentativas de login. Aguarde 15 minutos e tente novamente.', 429);
+  }
+  record.count += 1;
+}
+
 router.post('/api/login', asyncHandler(async (req, res) => {
+  const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
+  checkLoginRateLimit(clientIp);
+
   const { username, password } = req.body || {};
   if (!username || !password) {
     throw new AppError('Informe usuário e senha.', 400);
@@ -16,6 +37,9 @@ router.post('/api/login', asyncHandler(async (req, res) => {
   if (!user || !verifyPassword(password, user.senha_hash)) {
     throw new AppError('Usuário ou senha inválidos.', 401);
   }
+
+  loginAttempts.delete(clientIp);
+
   const sessionUser = {
     id: user.id,
     username: user.username,
